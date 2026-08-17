@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>WordSnake - Spell the word with your snake!</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%8D%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ===================== WELCOME SCREEN ===================== -->
+  <section class="screen active" id="welcome-screen" aria-label="Welcome screen">
+    <div class="card welcome-card">
+      <div class="logo-row">
+        <span class="logo-emoji" aria-hidden="true">🐍</span>
+        <h1 class="game-title">WordSnake</h1>
+      </div>
+      <p class="subtitle">Spell the word with your snake!</p>
+
+      <div class="mode-selector" role="group" aria-label="Choose game mode">
+        <span class="mode-label">Choose your mode:</span>
+        <div class="mode-buttons">
+          <button class="mode-btn active" id="practice-mode-btn" type="button" data-mode="practice">
+            🌱 Practice Mode
+          </button>
+          <button class="mode-btn" id="challenge-mode-btn" type="button" data-mode="challenge">
+            🏆 Challenge Mode
+          </button>
+        </div>
+        <p class="mode-desc" id="mode-desc">Gentle hints, no losing a life. Great for beginners!</p>
+      </div>
+
+      <div class="welcome-actions">
+        <button class="btn btn-primary btn-large" id="start-game-btn" type="button">▶ Start Game</button>
+        <button class="btn btn-secondary btn-large" id="level-select-btn-welcome" type="button">🗺 Level Select</button>
+      </div>
+
+      <button class="icon-btn sound-toggle" id="sound-toggle-welcome" type="button" aria-pressed="true" title="Toggle sound">
+        <span class="sound-on-icon">🔊</span>
+        <span class="sound-off-icon">🔇</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================== LEVEL SELECT SCREEN ===================== -->
+  <section class="screen" id="level-select-screen" aria-label="Level select screen">
+    <div class="card level-select-card">
+      <h2 class="screen-heading">Choose a Level</h2>
+      <div class="level-cards" id="level-cards"></div>
+      <button class="btn btn-secondary" id="back-to-welcome-btn" type="button">⬅ Back Home</button>
+    </div>
+  </section>
+
+  <!-- ===================== GAME SCREEN ===================== -->
+  <section class="screen" id="game-screen" aria-label="Game screen">
+    <div class="game-wrap">
+
+      <!-- Top bar: stats -->
+      <div class="topbar">
+        <div class="stat-pill" id="level-display">Level 1</div>
+        <div class="stat-pill" id="score-display">⭐ 0</div>
+        <div class="stat-pill" id="lives-display" aria-label="Lives remaining">❤️❤️❤️</div>
+        <div class="stat-pill" id="progress-display">Word 1 / 5</div>
+      </div>
+
+      <!-- Word panel -->
+      <div class="word-panel" id="word-panel">
+        <div class="word-letters" id="word-letters"></div>
+        <div class="word-status" id="word-status"></div>
+        <p class="word-instruction" id="word-instruction">Guide the snake to F</p>
+      </div>
+
+      <!-- Toast messages -->
+      <div class="toast" id="toast" aria-live="polite"></div>
+
+      <!-- Arena -->
+      <div class="arena-wrap">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Pause overlay -->
+        <div class="overlay hidden" id="pause-overlay">
+          <div class="overlay-card">
+            <h2>⏸ Paused</h2>
+            <button class="btn btn-primary" id="resume-btn" type="button">▶ Resume</button>
+            <button class="btn btn-secondary" id="restart-from-pause-btn" type="button">🔄 Restart</button>
+            <button class="btn btn-secondary" id="exit-to-levels-btn" type="button">🗺 Level Select</button>
+          </div>
+        </div>
+
+        <!-- Round success overlay -->
+        <div class="overlay hidden" id="success-overlay">
+          <div class="overlay-card success-card">
+            <div class="confetti" aria-hidden="true">🎉🎊🌟🎈</div>
+            <h2>Word Complete!</h2>
+            <p class="success-word" id="success-word"></p>
+            <p class="success-score" id="success-score"></p>
+            <button class="btn btn-primary btn-large" id="continue-btn" type="button">Continue ➜</button>
+          </div>
+        </div>
+
+        <!-- Game over overlay -->
+        <div class="overlay hidden" id="gameover-overlay">
+          <div class="overlay-card">
+            <h2 id="gameover-title">Oops!</h2>
+            <p class="gameover-message" id="gameover-message"></p>
+            <p class="gameover-lives" id="gameover-lives"></p>
+            <button class="btn btn-primary btn-large" id="tryagain-btn" type="button">🔁 Try Again</button>
+            <button class="btn btn-secondary" id="gameover-levels-btn" type="button">🗺 Level Select</button>
+          </div>
+        </div>
+
+        <!-- Level complete overlay -->
+        <div class="overlay hidden" id="levelcomplete-overlay">
+          <div class="overlay-card success-card">
+            <div class="confetti" aria-hidden="true">🏅🎉🌟🎊</div>
+            <h2>Level Complete!</h2>
+            <p class="lc-message" id="lc-message">Amazing spelling!</p>
+            <p class="lc-score" id="lc-score"></p>
+            <p class="lc-words" id="lc-words"></p>
+            <div class="lc-buttons">
+              <button class="btn btn-primary btn-large" id="next-level-btn" type="button">Next Level ➜</button>
+              <button class="btn btn-secondary" id="play-again-btn" type="button">🔁 Play Again</button>
+              <button class="btn btn-secondary" id="lc-levels-btn" type="button">🗺 Level Select</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Final completion overlay -->
+        <div class="overlay hidden" id="final-overlay">
+          <div class="overlay-card success-card">
+            <div class="confetti" aria-hidden="true">🏆🎉🌟🎊</div>
+            <h2>WordSnake Champion!</h2>
+            <p class="final-score" id="final-score"></p>
+            <p class="final-words" id="final-words"></p>
+            <div class="lc-buttons">
+              <button class="btn btn-primary btn-large" id="final-play-again-btn" type="button">🔁 Play Again</button>
+              <button class="btn btn-secondary" id="final-levels-btn" type="button">🗺 Level Select</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game action buttons -->
+      <div class="game-actions">
+        <button class="icon-btn" id="pause-btn" type="button" title="Pause">⏸</button>
+        <button class="icon-btn" id="restart-btn" type="button" title="Restart">🔄</button>
+        <button class="icon-btn sound-toggle" id="sound-toggle-game" type="button" aria-pressed="true" title="Toggle sound">
+          <span class="sound-on-icon">🔊</span>
+          <span class="sound-off-icon">🔇</span>
+        </button>
+        <button class="icon-btn" id="home-btn" type="button" title="Home">🏠</button>
+      </div>
+
+      <!-- On-screen controls -->
+      <div class="dpad" role="group" aria-label="Snake direction controls">
+        <button class="dpad-btn dpad-up" id="btn-up" type="button" aria-label="Move up">⬆</button>
+        <div class="dpad-mid">
+          <button class="dpad-btn dpad-left" id="btn-left" type="button" aria-label="Move left">⬅</button>
+          <button class="dpad-btn dpad-right" id="btn-right" type="button" aria-label="Move right">➡</button>
+        </div>
+        <button class="dpad-btn dpad-down" id="btn-down" type="button" aria-label="Move down">⬇</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script src="script.js" defer></script>
+</body>
+</html>
