@@ -51,6 +51,22 @@ No installation, build step, or dependencies are required either way.
 - **Challenge Mode**: mistakes cost one of your three lives. Miss all
   three and you restart the level.
 
+Rock obstacles are the one exception: bumping into a rock always ends the
+round (in both modes) and costs a life — see below.
+
+## Arena, obstacles & speed
+
+- The snake arena is a **20×13 grid** (larger than a first pass), giving
+  the snake plenty of room to maneuver around a handful of rock
+  obstacles.
+- Each round places **3–5 rocks** (more on later levels) at random, clear
+  of the snake's starting body and every letter. Rocks hinder movement —
+  touching one always ends the round and costs a life, regardless of
+  Practice/Challenge mode, and shows a friendly "The snake bumped into a
+  rock" message with Try Again / Level Select.
+- Snake speed is **half of the original pace** in every level, giving
+  younger players more time to read the arena and plan a path.
+
 ## Levels & words
 
 Every word was checked with `isValidWord()`, which rejects any word
@@ -58,11 +74,11 @@ containing a repeated letter (so children never need to place the same
 letter twice). If a configured word were ever invalid, the game logs a
 clear console error and automatically swaps in a same-length backup word.
 
-| Level | Word length | Speed         | Words |
-|-------|-------------|---------------|-------|
-| 1     | 4 letters   | Slow & Steady | FISH, BIRD, LEAF, KITE, STAR |
-| 2     | 5 letters   | Medium Speed  | TIGER, HOUSE, CLOUD, PLANT, WATER |
-| 3     | 6 letters   | Faster Fun    | MONKEY, GARDEN, FLOWER, ROCKET, BRIDGE |
+| Level | Word length | Speed              | Obstacles | Words |
+|-------|-------------|--------------------|-----------|-------|
+| 1     | 4 letters   | Slow & Steady       | 3         | FISH, BIRD, LEAF, KITE, STAR |
+| 2     | 5 letters   | Medium Speed        | 4         | TIGER, HOUSE, CLOUD, PLANT, WATER |
+| 3     | 6 letters   | Faster Fun          | 5         | MONKEY, GARDEN, FLOWER, ROCKET, BRIDGE |
 
 (Note: the original Level 1 word list in the spec included BOOK, TREE,
 and MOON, which all contain a repeated letter. `isValidWord()` catches
@@ -107,3 +123,6 @@ wordsnakes/
   from its first word (with lives reset to three) rather than sending the
   player all the way back to Level Select, so a tough level never feels
   like starting over from scratch.
+- Rock placement is randomized per round but not checked for solvability
+  against every possible snake path; with only 3–5 rocks scattered across
+  a 20×13 grid this is a very low-risk simplification in practice.

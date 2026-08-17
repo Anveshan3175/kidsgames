@@ -276,7 +276,7 @@ button { font-family: inherit; }
 .arena-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 11;
+  aspect-ratio: 20 / 13;
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-soft);
@@ -378,7 +378,6 @@ button { font-family: inherit; }
 
 @media (min-width: 900px) {
   .app { padding: 32px; }
-  .arena-wrap { aspect-ratio: 16 / 9; }
 }
 
 .hidden { display: none !important; }

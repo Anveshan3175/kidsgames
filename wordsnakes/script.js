@@ -10,36 +10,41 @@
      SECTION: Game configuration
      ========================================================= */
   const GRID = {
-    cols: 16,
-    rows: 10,
-    wallMargin: 1 // letters must stay this many cells away from the wall
+    cols: 20,
+    rows: 13,
+    wallMargin: 1 // letters/obstacles must stay this many cells away from the wall
   };
 
   const LETTER_COLORS = ['#2e9bff', '#ff9f45', '#a66cff', '#ff6b9e', '#3fa34d', '#f4b400'];
 
+  // speedMs values are already halved from the original design (bigger number
+  // = slower ticks = slower snake), so the snake moves at half its old speed.
   const RAW_LEVELS = [
     {
       id: 1,
       name: 'Level 1',
       wordLength: 4,
-      speedMs: 260,
+      speedMs: 520,
       speedLabel: 'Slow & Steady',
+      obstacleCount: 3,
       words: ['FISH', 'BOOK', 'TREE', 'MOON', 'STAR']
     },
     {
       id: 2,
       name: 'Level 2',
       wordLength: 5,
-      speedMs: 195,
+      speedMs: 390,
       speedLabel: 'Medium Speed',
+      obstacleCount: 4,
       words: ['TIGER', 'HOUSE', 'CLOUD', 'PLANT', 'WATER']
     },
     {
       id: 3,
       name: 'Level 3',
       wordLength: 6,
-      speedMs: 145,
+      speedMs: 290,
       speedLabel: 'Faster Fun',
+      obstacleCount: 5,
       words: ['MONKEY', 'GARDEN', 'FLOWER', 'ROCKET', 'BRIDGE']
     }
   ];
@@ -168,6 +173,7 @@
 
     letters: [],
     nextLetterIndex: 0,
+    obstacles: [],
 
     snake: null,
     running: false,
@@ -394,6 +400,39 @@
   }
 
   /* =========================================================
+     SECTION: Obstacles
+     ========================================================= */
+
+  // Places a handful of fixed rocks the snake must steer around. They stay
+  // clear of the snake's starting body and every letter for this word.
+  function createObstacles(count) {
+    const occupied = new Set(state.snake.body.map((c) => `${c.x},${c.y}`));
+    state.letters.forEach((l) => occupied.add(`${l.x},${l.y}`));
+    const obstacles = [];
+    const minX = GRID.wallMargin;
+    const maxX = GRID.cols - 1 - GRID.wallMargin;
+    const minY = GRID.wallMargin;
+    const maxY = GRID.rows - 1 - GRID.wallMargin;
+
+    for (let n = 0; n < count; n++) {
+      let placed = false;
+      let attempts = 0;
+      while (!placed && attempts < 500) {
+        attempts++;
+        const x = minX + Math.floor(Math.random() * (maxX - minX + 1));
+        const y = minY + Math.floor(Math.random() * (maxY - minY + 1));
+        const key = `${x},${y}`;
+        if (!occupied.has(key)) {
+          occupied.add(key);
+          obstacles.push({ x, y });
+          placed = true;
+        }
+      }
+    }
+    return obstacles;
+  }
+
+  /* =========================================================
      SECTION: Word / round flow
      ========================================================= */
   function currentLevel() {
@@ -406,6 +445,7 @@
   function loadNextWord() {
     state.snake = createSnake();
     state.letters = createLetters(currentWord());
+    state.obstacles = createObstacles(currentLevel().obstacleCount);
     state.nextLetterIndex = 0;
     hideAllOverlays();
     updateUI();
@@ -417,6 +457,7 @@
     sound.buttonClick();
     state.snake = createSnake();
     state.letters = createLetters(currentWord());
+    state.obstacles = createObstacles(currentLevel().obstacleCount);
     state.nextLetterIndex = 0;
     hideAllOverlays();
     state.paused = false;
@@ -483,6 +524,12 @@
     // Wall collision
     if (newHead.x < 0 || newHead.x >= GRID.cols || newHead.y < 0 || newHead.y >= GRID.rows) {
       handleWallOrSelfCollision('Oops! The snake reached the edge.');
+      return;
+    }
+
+    // Obstacle collision always ends the round, in both modes.
+    if (state.obstacles.some((o) => o.x === newHead.x && o.y === newHead.y)) {
+      loseLife('Oops!', 'Oops! The snake bumped into a rock.');
       return;
     }
 
@@ -703,7 +750,7 @@
   let cellSize = 20;
   let renderNeeded = true;
 
-  const decor = Array.from({ length: 7 }, (_, i) => ({
+  const decor = Array.from({ length: 10 }, (_, i) => ({
     fx: 0.08 + ((i * 0.13) % 0.9),
     fy: 0.12 + ((i * 0.27) % 0.8),
     r: 10 + (i % 3) * 6,
@@ -819,43 +866,153 @@
     });
   }
 
-  function drawSnake() {
+  function drawObstacles() {
+    if (!state.obstacles) return;
+    state.obstacles.forEach((rock) => {
+      const px = rock.x * cellSize;
+      const py = rock.y * cellSize;
+      const cx = px + cellSize / 2;
+      const cy = py + cellSize / 2;
+      const r = cellSize * 0.42;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(60, 50, 40, 0.35)';
+      ctx.shadowBlur = cellSize * 0.15;
+      ctx.shadowOffsetY = cellSize * 0.06;
+
+      const grad = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
+      grad.addColorStop(0, '#9a8d80');
+      grad.addColorStop(1, '#6b5f56');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(cx - r, cy + r * 0.5);
+      ctx.quadraticCurveTo(cx - r * 1.05, cy - r * 0.6, cx - r * 0.2, cy - r);
+      ctx.quadraticCurveTo(cx + r * 0.7, cy - r * 1.05, cx + r, cy - r * 0.1);
+      ctx.quadraticCurveTo(cx + r * 1.05, cy + r * 0.8, cx + r * 0.2, cy + r * 0.95);
+      ctx.quadraticCurveTo(cx - r * 0.6, cy + r * 1.05, cx - r, cy + r * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = 0.4;
+      ctx.fillStyle = '#c8bdb0';
+      ctx.beginPath();
+      ctx.ellipse(cx - r * 0.25, cy - r * 0.3, r * 0.35, r * 0.2, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function drawSnake(t) {
     const snake = state.snake;
     if (!snake) return;
-    snake.body.forEach((seg, i) => {
+    const total = snake.body.length;
+
+    // Body first (tail to just behind the head), so each segment can slightly
+    // overlap the next for a smoother, less "boxy" look.
+    for (let i = total - 1; i >= 1; i--) {
+      const seg = snake.body[i];
       const px = seg.x * cellSize;
       const py = seg.y * cellSize;
-      const pad = cellSize * 0.08;
-      const size = cellSize - pad * 2;
-      const isHead = i === 0;
-      ctx.fillStyle = isHead ? '#3fa34d' : (i % 2 === 0 ? '#6bcb77' : '#8ad98f');
-      roundRect(px + pad, py + pad, size, size, isHead ? 10 : 8);
+      const cx = px + cellSize / 2;
+      const cy = py + cellSize / 2;
+
+      // Taper the last couple of segments down toward a point, like a real tail.
+      const distFromTail = total - 1 - i;
+      const taper = distFromTail < 2 ? 0.6 + distFromTail * 0.2 : 1;
+      const size = (cellSize - cellSize * 0.16) * taper;
+
+      const shade = i % 2 === 0 ? '#5fc46b' : '#79d685';
+      ctx.save();
+      ctx.shadowColor = 'rgba(40, 90, 50, 0.25)';
+      ctx.shadowBlur = cellSize * 0.08;
+      ctx.fillStyle = shade;
+      roundRect(cx - size / 2, cy - size / 2, size, size, size * 0.4);
       ctx.fill();
+      ctx.restore();
 
-      if (isHead) {
-        const dir = snake.dir;
-        const eyeOffsetX = dir.x * size * 0.18;
-        const eyeOffsetY = dir.y * size * 0.18;
-        const eyeR = Math.max(2, size * 0.11);
-        const cx = px + cellSize / 2;
-        const cy = py + cellSize / 2;
-        const perpX = -dir.y * size * 0.2;
-        const perpY = dir.x * size * 0.2;
+      // A small lighter "belly scale" highlight for texture.
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = '#eafff0';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + size * 0.12, size * 0.22, size * 0.12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
-        [-1, 1].forEach((side) => {
-          const ex = cx + eyeOffsetX + perpX * side;
-          const ey = cy + eyeOffsetY + perpY * side;
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(ex, ey, eyeR, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#2c2c54';
-          ctx.beginPath();
-          ctx.arc(ex + dir.x * eyeR * 0.4, ey + dir.y * eyeR * 0.4, eyeR * 0.5, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      }
+    // Head, drawn last so it's always on top.
+    const head = snake.body[0];
+    const dir = snake.dir;
+    const px = head.x * cellSize;
+    const py = head.y * cellSize;
+    const cx = px + cellSize / 2;
+    const cy = py + cellSize / 2;
+    const size = cellSize - cellSize * 0.1;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(30, 70, 40, 0.35)';
+    ctx.shadowBlur = cellSize * 0.14;
+    const headGrad = ctx.createRadialGradient(cx, cy, size * 0.1, cx, cy, size * 0.7);
+    headGrad.addColorStop(0, '#4fc060');
+    headGrad.addColorStop(1, '#2f9a42');
+    ctx.fillStyle = headGrad;
+    roundRect(cx - size / 2, cy - size / 2, size, size, size * 0.45);
+    ctx.fill();
+    ctx.restore();
+
+    // Draw the face (tongue, eyes, smile) in a local "facing right" space,
+    // then rotate the whole thing to match the snake's actual heading — this
+    // keeps every feature correctly oriented for all four directions.
+    const angle = Math.atan2(dir.y, dir.x);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+
+    // Tongue: a little flicking fork just ahead of the head.
+    const flick = 0.5 + Math.sin((t || 0) / 140) * 0.5;
+    const tongueLen = size * (0.32 + flick * 0.22);
+    const forkSpread = size * 0.1;
+    ctx.strokeStyle = '#ff5b7f';
+    ctx.lineWidth = Math.max(1.4, size * 0.05);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(size / 2 - 1, 0);
+    ctx.lineTo(size / 2 + tongueLen, 0);
+    ctx.moveTo(size / 2 + tongueLen, 0);
+    ctx.lineTo(size / 2 + tongueLen + forkSpread * 0.6, forkSpread);
+    ctx.moveTo(size / 2 + tongueLen, 0);
+    ctx.lineTo(size / 2 + tongueLen + forkSpread * 0.6, -forkSpread);
+    ctx.stroke();
+
+    // Eyes
+    const eyeR = Math.max(2.2, size * 0.13);
+    [-1, 1].forEach((side) => {
+      const ex = size * 0.16;
+      const ey = size * 0.22 * side;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex, ey, eyeR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#2c2c54';
+      ctx.beginPath();
+      ctx.arc(ex + eyeR * 0.4, ey, eyeR * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath();
+      ctx.arc(ex + eyeR * 0.1, ey - eyeR * 0.3, eyeR * 0.18, 0, Math.PI * 2);
+      ctx.fill();
     });
+
+    // A gentle smile under the eyes.
+    ctx.strokeStyle = 'rgba(30, 60, 35, 0.55)';
+    ctx.lineWidth = Math.max(1, size * 0.045);
+    ctx.beginPath();
+    ctx.arc(size * 0.02, size * 0.1, size * 0.16, -0.35 * Math.PI, 0.35 * Math.PI);
+    ctx.stroke();
+
+    ctx.restore();
   }
 
   function render(t) {
@@ -863,8 +1020,9 @@
     const w = canvas.width / (window.devicePixelRatio || 1);
     const h = canvas.height / (window.devicePixelRatio || 1);
     drawBackground(w, h, t);
+    drawObstacles();
     drawLetters(t);
-    drawSnake();
+    drawSnake(t);
   }
 
   function renderLoop(t) {
